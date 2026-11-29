@@ -9,11 +9,8 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-@Command(name = "wordlTUI",
-        mixinStandardHelpOptions = true,
-        version = "wordlTUI 1.0",
-        description = "Play Wordle in you terminle",
-        subcommands = {Main.Client.class, Main.Server.class})
+@Command(name = "wordlTUI", mixinStandardHelpOptions = true, version = "wordlTUI 1.0", description = "Play Wordle in you terminle", subcommands = {
+        Main.Client.class, Main.Server.class })
 public class Main implements Runnable {
 
     /**
@@ -27,11 +24,10 @@ public class Main implements Runnable {
         new CommandLine(this).usage(System.out);
     }
 
-    @Command(name = "client", mixinStandardHelpOptions = true, version = "wordlTUI 1.0",
-            description = "Launches a client for wordlTUI")
+    @Command(name = "client", mixinStandardHelpOptions = true, version = "wordlTUI 1.0", description = "Launches a client for wordlTUI")
     static class Client implements Callable<Integer> {
 
-        @Option(names = {"-p", "--port"}, description = "The port to send a connection request to.")
+        @Option(names = { "-p", "--port" }, description = "The port to send a connection request to.")
         private int port = DEFAULT_PORT;
 
         @Override
@@ -42,11 +38,10 @@ public class Main implements Runnable {
         }
     }
 
-    @Command(name = "server", mixinStandardHelpOptions = true, version = "wordlTUI 1.0",
-            description = "Launches a wordlTUI server")
+    @Command(name = "server", mixinStandardHelpOptions = true, version = "wordlTUI 1.0", description = "Launches a wordlTUI server")
     static class Server implements Callable<Integer> {
 
-        @Option(names = {"-p", "--port"}, description = "The port to listen for connections on.")
+        @Option(names = { "-p", "--port" }, description = "The port to listen for connections on.")
         private int port = DEFAULT_PORT;
 
         @Override
@@ -62,5 +57,4 @@ public class Main implements Runnable {
         int exitCode = new CommandLine(new Main()).execute(args);
         System.exit(exitCode);
     }
-
 }
