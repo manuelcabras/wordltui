@@ -18,14 +18,15 @@ class WordleServerTest {
     void guessingTheWordUpperWins() {
         WordleServer server = new WordleServer();
         String word = server.startGame("alice");
-        assertEquals("Won", server.handleGuess(word, "ALICE"));
+        assertEquals("Won", server.handleGuess(word.toUpperCase(), "alice"));
     }
 
+    // "random " -> 3rd letter only but it's enough
     @Test
     void guessingTheWordUpperRandomWins() {
         WordleServer server = new WordleServer();
-        String word = server.startGame("alice");
-        assertEquals("Won", server.handleGuess(word, "alIce"));
+        startGameWithWord(server, "alice", "crane");
+        assertEquals("Won", server.handleGuess("crAne", "alice"));
     }
 
     // those assert don't check the whole server output, just the relevan lines to

@@ -183,6 +183,10 @@ public class WordleServer {
      */
     public String handleGuess(String guess, String clientName) {
         String targetWord = wordToGuess.get(clientName);
+        if (guess != null) {
+            guess = guess.toLowerCase();
+        }
+
         if (guess == null || guess.length() != targetWord.length()) {
             return "Invalid guess: enter a word with exactly " + targetWord.length() + " letters";
         } else if (!dictionary.contains(guess)) {
