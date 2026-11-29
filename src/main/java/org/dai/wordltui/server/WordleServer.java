@@ -7,11 +7,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.*;
 import java.util.Collections;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class WordleServer {
+
+    private static final String INPUT_PROMPT = "\u0000";
 
     /**
      * The max attempts amount.
@@ -29,6 +30,8 @@ public class WordleServer {
      * All words must be of the same length.
      */
     private static final ArrayList<String> dictionary = new ArrayList<String>();
+
+    private static final CopyOnWriteArrayList<String> usernames = new CopyOnWriteArrayList<>();
 
     /**
      * The word to guess. Keyed by client.
@@ -177,7 +180,10 @@ public class WordleServer {
         String targetWord = wordToGuess.get(clientName);
         if (guess == null || guess.length() != targetWord.length()) {
             return "Invalid guess: enter a word with exactly " + targetWord.length() + " letters";
+        }else if(!dictionary.contains(guess)){
+            return "This word is not included in the dictionnary. Try again";
         }
+
 
         attempts.put(clientName, attempts.get(clientName) + 1);
         int attemptNumber = attempts.get(clientName);
@@ -232,8 +238,8 @@ public class WordleServer {
      *         The calculated score.
      */
     public int calculateHighscore(int attempts, int duration, int hints) {
-        AtomicInteger initialscore = new AtomicInteger(100000 / (duration/1000)* attempts);
-        return (hints > 0 ? initialscore.get() : initialscore.get() - initialscore.get()/4);
+        AtomicInteger initialscore = new AtomicInteger(1000000 / (duration*attempts/1000));
+        return (hints > 0 ? initialscore.get() - initialscore.get()/4 : initialscore.get());
     }
 
     /**
@@ -334,6 +340,12 @@ public class WordleServer {
         return "AEIOUYaeiouy".indexOf(c) != -1;
     }
 
+    private void sendInputPrompt(BufferedWriter out) throws IOException {
+        out.write(INPUT_PROMPT);
+        out.newLine();
+        out.flush();
+    }
+
     private void playgame(BufferedReader in, BufferedWriter out, String username) throws IOException {
         try {
             String input;
@@ -347,7 +359,12 @@ public class WordleServer {
             out.write("The game is on ! Good luck\n");
             out.flush();
             String wordtoguess = startGame(username);
-            while((input = in.readLine()) != null){
+            while (true) {
+                sendInputPrompt(out);
+                input = in.readLine();
+                if (input == null) {
+                    return;
+                }
                 switch(input){
                     case "HELP" -> {out.write("------------------------------------------- Game commands -------------------------------------------\n");
                                     out.write("GUESS <word>     : Guess a word\n");
@@ -363,6 +380,7 @@ public class WordleServer {
                         } else {
                             out.write("Choose between a vowel and a consonant from the correct word\n");
                             out.flush();
+                            sendInputPrompt(out);
                             String hintType;
                             if ((hintType= in.readLine()) == null) {
                                 return;
@@ -373,7 +391,7 @@ public class WordleServer {
                                     char hint = handleHint(consonant, username);
                                     hints.incrementAndGet();
                                     if (hint == ' ') {
-                                        out.write("There are no " + (consonant ? "consonants" : "vowels")
+                                        out.write("There are no other " + (consonant ? "consonants" : "vowels")
                                                 + " in this word\n");
                                     } else {
                                         out.write("=> " + hint + "\n\n");
@@ -444,16 +462,33 @@ public class WordleServer {
             out.write("WELCOME [HELP FOR COMMANDS]\n");
             out.write("Choose a username\n");
             out.flush();
-            String username = in.readLine();
-            while (username != null && username.isBlank()) {
-                out.write("Username cannot be empty. Choose a username\n");
-                out.flush();
-                username = in.readLine();
-            }
-            if (username == null) {
-                return;
-            }
-            while ((input = in.readLine()) != null && !input.equals("QUIT")) {  
+            String username = null;
+            boolean usernameReserved = false;
+            try {
+                while (true) {
+                    username = in.readLine();
+                    if (username == null) {
+                        return;
+                    }
+                    username = username.trim();
+                    if (username.isEmpty()) {
+                        out.write("Username cannot be empty. Choose a username\n");
+                    } else if (usernames.addIfAbsent(username)) {
+                        usernameReserved = true;
+                        out.write("Username accepted\n");
+                        out.flush();
+                        break;
+                    } else {
+                        out.write("This username has already been picked, choose another one\n");
+                    }
+                    out.flush();
+                }
+            while (true) {
+                sendInputPrompt(out);
+                input = in.readLine();
+                if (input == null || input.equals("QUIT")) {
+                    break;
+                }
                 switch (input) {
                     case "PLAY"-> playgame(in, out, username);
                     case "HELP" ->{
@@ -498,8 +533,13 @@ public class WordleServer {
                     }
                 }
             }
-            out.write("Connection closed : BYE\n");
-            out.flush();
+                out.write("Connection closed : BYE\n");
+                out.flush();
+            } finally {
+                if (usernameReserved) {
+                    usernames.remove(username);
+                }
+            }
         } catch (IOException e) {
             throw new IOException("[Server] Client connexion failed abruptly, " + e.getMessage());
         }

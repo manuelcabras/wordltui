@@ -7,9 +7,10 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 
 public class WordleClient {
+
+    private static final String INPUT_PROMPT = "\u0000";
 
     /**
      * Constructs a client instance.
@@ -45,20 +46,34 @@ public class WordleClient {
                     return;
                 }
                 if (!username.isBlank()) {
-                    break;
+                    out.write(username);
+                    out.newLine();
+                    out.flush();
+
+                    String usernameResponse = in.readLine();
+                    if (usernameResponse == null) {
+                        throw new IOException("[Client] Server closed the connection while validating the username");
+                    }
+                    if (usernameResponse.equals("Username accepted")) {
+                        break;
+                    }
+                    System.out.println(usernameResponse);
+                } else {
+                    System.out.println("Username cannot be empty.");
                 }
-                System.out.println("Username cannot be empty.");
             }
-            out.write(username);
-            out.newLine();
-            out.flush();
             System.out.println("Type HELP for commands or PLAY to begin a game of Wordle.");
 
             Thread outputThread = new Thread(() -> {
                 try {
                     String output;
                     while ((output = in.readLine()) != null) {
-                        System.out.println(output);
+                        if (output.equals(INPUT_PROMPT)) {
+                            System.out.print("> ");
+                            System.out.flush();
+                        } else {
+                            System.out.println(output);
+                        }
                     }
                 } catch (IOException e) {
                     System.err.println("[Client] Connexion failed abruptly while reading server output: " + e.getMessage());
@@ -69,8 +84,6 @@ public class WordleClient {
 
             String input;
             while (true) {
-                System.out.print("> ");
-                System.out.flush();
                 input = commands.readLine();
                 if (input == null || input.equals("QUIT")) {
                     out.write("QUIT");
@@ -79,12 +92,22 @@ public class WordleClient {
                     break;
                 }
                 if (input.isBlank()) {
+                    System.out.print("> ");
+                    System.out.flush();
                     continue;
                 }
 
                 out.write(input);
                 out.newLine();
                 out.flush();
+            }
+            
+            // Close connection without throwing IOException
+            try {
+                outputThread.join();            //pauses main thread until the end of readLine()
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();    
+                throw new IOException("[Client] Interrupted while waiting for the server to close the connection", e);
             }
         } catch (IOException e) {
             throw new IOException("[Client] Connexion failed abruptly, " + e.getMessage());
