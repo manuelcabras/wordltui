@@ -305,7 +305,7 @@ public class WordleServer {
                                         out.write("There are no " + (consonant ? "consonants" : "vowels")
                                                 + " in this word\n");
                                     } else {
-                                        out.write("=> " + hint + "\n");
+                                        out.write("=> " + hint + "\n\n");
                                     }
                                 }
                                 default -> out.write("Invalid hint type; choose VOWEL or CONSONANT\n");
