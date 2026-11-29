@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class WordleServer {
 
@@ -187,25 +189,34 @@ public class WordleServer {
             return "Lost";
         }
 
+        // Process correctly placed letters.
         for (int i = 0; i < guess.length(); i++) {
             char c = guess.charAt(i);
-
-            switch (isInWord(c, targetWord, i)) {
-                case -1:
-                    wrongChars.get(clientName).add(c);
-                    break;
-                case 0:
-                    containedChars.get(clientName).add(c);
-                    break;
-                case 1:
-                    correctChars.get(clientName)[i] = c;
+            if (c == targetWord.charAt(i)) {
+                markCorrect(c, i, clientName);
             }
         }
 
-        return "correctChars: " + Arrays.toString(correctChars.get(clientName)) +
-                "\nwrongChars: " + wrongChars.get(clientName).toString() +
-                "\ncontainedChars: " + containedChars.get(clientName).toString() +
-                "\nattempts left: " + (MAX_ATTEMPTS - attemptNumber);
+        // Process remaining characters.
+        for (int i = 0; i < guess.length(); i++) {
+            char c = guess.charAt(i);
+            if (c == targetWord.charAt(i)) {
+                continue; // already marked as correct
+            }
+
+            switch (isInWord(c, targetWord, i)) {
+                case -1:
+                    if (!wrongChars.get(clientName).contains(c)) {
+                        wrongChars.get(clientName).add(c);
+                    }
+                    break;
+                case 0:
+                    addToContained(c, clientName, guess);
+                    break;
+            }
+        }
+
+        return buildAttemptString(correctChars.get(clientName), wrongChars.get(clientName), containedChars.get(clientName), MAX_ATTEMPTS - attemptNumber);
     }
 
     /**
@@ -223,6 +234,66 @@ public class WordleServer {
     public int calculateHighscore(int attempts, int duration, int hints) {
         AtomicInteger initialscore = new AtomicInteger(100000 / (duration/1000)* attempts);
         return (hints > 0 ? initialscore.get() : initialscore.get() - initialscore.get()/4);
+    }
+
+    /**
+     * Adds correctly placed letters and removes them from containedChars when possible.
+     *
+     * @param c
+     *                   The correctly placed character.
+     * @param index
+     *                   The position of the character in the word.
+     * @param clientName
+     *                   The client whose game state is updated.
+     */
+    private void markCorrect(char c, int index, String clientName) {
+        if (correctChars.get(clientName)[index] == c) {
+            return; // already marked.
+        }
+
+        correctChars.get(clientName)[index] = c;
+
+        // Remove from containedChars.
+        containedChars.get(clientName).remove(Character.valueOf(c));
+    }
+
+    /**
+     * Handles duplicates for contained characters.
+     *
+     * @param c
+     *                   The misplaced character to record.
+     * @param clientName
+     *                   The client whose game state is updated.
+     * @param guess
+     *                   The full guess being processed.
+     */
+    private void addToContained(char c, String clientName, String guess) {
+        String target = wordToGuess.get(clientName);
+
+        int inTarget = 0;   // occurences of c in wordtoguess.
+        int greens = 0;     // occurences of c in correctChars
+        int misplaced = 0;  // occurences of misplaced c in guess.
+
+        for (int i = 0; i < target.length(); i++) {
+            if (target.charAt(i) == c){
+                inTarget++;
+            }
+
+            if (guess.charAt(i) == c) {
+                if (target.charAt(i) == c) {
+                    greens++;
+                } else {
+                    misplaced++;
+                }
+            }
+        }
+
+        int yellows = Math.min(misplaced, inTarget - greens);
+        int alreadyListed = Collections.frequency(containedChars.get(clientName), c);
+
+        for (int k = alreadyListed; k < yellows; k++) {
+            containedChars.get(clientName).add(c);
+        }
     }
 
     /**
@@ -450,6 +521,59 @@ public class WordleServer {
         } catch (IOException e) {
             throw new IOException("[Server] Client connexion failed abruptly, " + e.getMessage());
         }
+    }
+
+    /**
+     * Builds a failed attempt string.
+     *
+     * @param correctChars
+     *                       The guessed characters in the word in the right order.
+     * @param wrongChars
+     *                       The guessed characters that are not in the word.
+     * @param containedChars
+     *                       The guessed characters that are in the word but not in
+     *                       the right position.
+     * @param attempts
+     *                       The amount of attempts for the current game.
+     *
+     * @return
+     *         The string to display to the user.
+     */
+    private String buildAttemptString(char[] correctChars, ArrayList<Character> wrongChars, ArrayList<Character> containedChars, int attempts) {
+        return "\n" + this.buildGuessedWordString(correctChars) +
+                "\nEliminated letters : " + wrongChars.toString() +
+                "\nContained in word, wrong position : " + containedChars.toString() +
+                "\nAttempts left : " + attempts;
+    }
+
+    /**
+     * Builds guessed word display string.
+     *
+     * @param correctChars
+     *                     The guessed characters.
+     * @return
+     *         The display string for the word to guess progress.
+     */
+    private String buildGuessedWordString(char[] correctChars) {
+        StringBuilder topLine = new StringBuilder();
+        StringBuilder letters = new StringBuilder();
+        StringBuilder bottomLine = new StringBuilder();
+
+        topLine.append("╔");
+        letters.append("║");
+        bottomLine.append("╚");
+
+        for (int i = 0; i < (correctChars.length * 2) - 1; i++) {
+            topLine.append(i % 2 == 0 ? "═" : "╦");
+            bottomLine.append(i % 2 == 0 ? "═" : "╩");
+            letters.append(i % 2 == 0 ? correctChars[i / 2] : "║");
+        }
+
+        topLine.append("╗\n");
+        letters.append("║\n");
+        bottomLine.append("╝\n");
+
+        return topLine.append(letters.append(bottomLine)).toString();
     }
 
 }
