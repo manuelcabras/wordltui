@@ -30,10 +30,13 @@ public class Main implements Runnable {
         @Option(names = { "-p", "--port" }, description = "The port to send a connection request to.")
         private int port = DEFAULT_PORT;
 
+        @Option(names = { "-h", "--host" }, description = "The host name or address to connect to.")
+        private String host = "localhost";
+
         @Override
         public Integer call() throws Exception {
-            System.out.println("Connecting to port " + port);
-            new WordleClient().openConnection(port);
+            System.out.println("Connecting to " + host + " on port " + port);
+            new WordleClient().openConnection(host, port);
             return 0;
         }
     }
