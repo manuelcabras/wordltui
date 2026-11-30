@@ -380,7 +380,7 @@ public class WordleServer {
                         printHelp(out);
                     }
                     case "HINT" -> {
-                        manageHint(out, hints, username);
+                        manageHint(in, out, hints, username);
                     }
                     case "GIVEUP" -> {
                         out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
@@ -611,7 +611,8 @@ public class WordleServer {
         out.flush();
     }
 
-    private void manageHint(BufferedWriter out, AtomicInteger hints, String username) throws IOException {
+    private void manageHint(BufferedReader in, BufferedWriter out, AtomicInteger hints, String username)
+            throws IOException {
         if (hints.get() >= 1) {
             out.write("You've already wasted your only hint for this game\n");
         } else {
