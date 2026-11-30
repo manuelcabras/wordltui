@@ -8,6 +8,8 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
+import org.dai.wordltui.common.ErrorCode;
+
 public class WordleClient {
 
     private static final String INPUT_PROMPT = "\u0000";
@@ -58,7 +60,7 @@ public class WordleClient {
                     if (usernameResponse.equals("Username accepted")) {
                         break;
                     }
-                    System.out.println(usernameResponse);
+                    System.out.println(ErrorCode.translate(usernameResponse));
                 } else {
                     System.out.println("Username cannot be empty.");
                 }
@@ -73,7 +75,7 @@ public class WordleClient {
                             System.out.print("> ");
                             System.out.flush();
                         } else {
-                            System.out.println(output);
+                            System.out.println(ErrorCode.translate(output));
                         }
                     }
                 } catch (IOException e) {

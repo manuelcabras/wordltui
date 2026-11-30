@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import org.dai.wordltui.common.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 class WordleServerTest {
@@ -67,7 +68,7 @@ class WordleServerTest {
         server.startGame("alice");
         String guess = "";
         for (int length = 0; length < 5; length++) {
-            assertEquals("Invalid guess: enter a word with exactly 5 letters",
+            assertEquals(ErrorCode.INVALID_GUESS.toString(),
                     server.processGuessedWord(guess, "alice"));
             guess += " ";
         }
@@ -79,7 +80,7 @@ class WordleServerTest {
         server.startGame("alice");
         String guess = "      ";
         for (int length = guess.length(); length <= 10; length++) {
-            assertEquals("Invalid guess: enter a word with exactly 5 letters",
+            assertEquals(ErrorCode.INVALID_GUESS.toString(),
                     server.processGuessedWord(guess, "alice"));
             guess += " ";
         }
@@ -90,7 +91,7 @@ class WordleServerTest {
         WordleServer server = new WordleServer();
         server.startGame("alice");
         String guess = "aeiou";
-        assertEquals("This word is not included in the dictionnary. Try again",
+        assertEquals(ErrorCode.NOT_IN_DICTIONARY.toString(),
                 server.processGuessedWord(guess, "alice"));
     }
 
@@ -123,4 +124,7 @@ class WordleServerTest {
         }
         fail(word + " was never picked");
     }
+
 }
+
+    
