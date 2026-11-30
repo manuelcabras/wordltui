@@ -35,7 +35,7 @@ public class Main implements Runnable {
 
         @Override
         public Integer call() throws Exception {
-            System.out.println("Connecting to " + host + " on port " + port);
+            System.out.println("Connecting to '" + host + "' on port " + port);
             new WordleClient().openConnection(host, port);
             return 0;
         }
