@@ -76,9 +76,31 @@ class WordleServerTest {
     void tooLongGuessIsRejected() {
         WordleServer server = new WordleServer();
         server.startGame("alice");
-        String guess = "     ";
-        for (int length = guess.length(); length < 10; length++) {
+        String guess = "      ";
+        for (int length = guess.length(); length <= 10; length++) {
             assertEquals("Invalid guess: enter a word with exactly 5 letters", server.handleGuess(guess, "alice"));
+            guess += " ";
+        }
+    }
+
+    @Test
+    void nonExistingWordIsRejected() {
+        WordleServer server = new WordleServer();
+        server.startGame("alice");
+        String guess = "aeiou";
+        for (int length = guess.length(); length < 10; length++) {
+            assertEquals("This word is not included in the dictionnary. Try again", server.handleGuess(guess, "alice"));
+            guess += " ";
+        }
+    }
+
+    @Test
+    void hintProvided() {
+        WordleServer server = new WordleServer();
+        server.startGame("alice");
+        String request = "HINT";
+        for (int length = guess.length(); length < 10; length++) {
+            assertEquals("This word is not included in the dictionnary. Try again", server.handleGuess(guess, "alice"));
             guess += " ";
         }
     }

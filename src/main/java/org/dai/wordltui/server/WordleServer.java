@@ -378,15 +378,14 @@ public class WordleServer {
                 switch (input) {
                     case "HELP" -> {
                         out.write(
-                                "------------------------------------------- Game commands -------------------------------------------\n");
-                        out.write("GUESS <word>     : Guess a word\n");
-                        out.write(
-                                "GIVEUP           : You give up and instantly loose the game, the correct word is revealed\n");
-                        out.write(
-                                "HINT             : ask for a hint (you've the right to ask ONE hint per game, so make good use of it)\n");
-                        out.write("   => VOWEL      : Gives you a vowel from the correct word (if it contains any)\n");
-                        out.write(
-                                "   => CONSONANT  : Gives you a consonant from the correct word (if it contains any)\n");
+                                """
+                                        ------------------------------------------- Game commands -------------------------------------------
+                                        GUESS <word>     : Guess a word
+                                        GIVEUP           : You give up and instantly loose the game, the correct word is revealed
+                                        HINT             : ask for a hint (you've the right to ask ONE hint per game, so make good use of it)
+                                           => VOWEL      : Gives you a vowel from the correct word (if it contains any)
+                                           => CONSONANT  : Gives you a consonant from the correct word (if it contains any)
+                                        """);
                         out.flush();
                     }
                     case "HINT" -> {
