@@ -181,7 +181,7 @@ public class WordleServer {
      * @return
      *         The full response string after a guess.
      */
-    public String handleGuess(String guess, String clientName) {
+    public String processGuessedWord(String guess, String clientName) {
         String targetWord = wordToGuess.get(clientName);
         if (guess != null) {
             guess = guess.toLowerCase();
@@ -368,7 +368,7 @@ public class WordleServer {
             out.flush();
             out.write("The game is on ! Good luck\n");
             out.flush();
-            String wordtoguess = startGame(username);
+            String wordToGuess = startGame(username);
             while (true) {
                 sendInputPrompt(out);
                 input = in.readLine();
@@ -383,51 +383,13 @@ public class WordleServer {
                         manageHint(in, out, hints, username);
                     }
                     case "GIVEUP" -> {
-                        out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
+                        out.write("You've lost the game. The correct word was : " + wordToGuess + "\n");
                         out.flush();
                         return;
                     }
                     default -> {
                         if (input.contains("GUESS")) {
-                            String guess = input.contains(" ") ? input.substring(input.indexOf(" ") + 1, input.length())
-                                    : null;
-                            if (guess == null || guess.length() != wordtoguess.length()) {
-                                out.write("Invalid guess: enter a word with exactly " + wordtoguess.length()
-                                        + " letters\n");
-                                out.flush();
-                                continue;
-                            }
-                            attempts.incrementAndGet();
-                            String line;
-                            switch (line = handleGuess(guess, username)) {
-                                case "Won" -> {
-                                    int duration = (int) ((System.nanoTime() - startTime) / 1_000_000L); // in
-                                                                                                         // milliseconds
-                                    AtomicInteger score = new AtomicInteger(
-                                            calculateHighscore(attempts.get(), duration, hints.get()));
-                                    out.write("You've won, you're score is + " + score + "\n");
-                                    out.flush();
-                                    HighScore best = new HighScore(username, score.get());
-                                    if (highscores.containsKey(wordtoguess)
-                                            && highscores.get(wordtoguess).points() < score.get()) {
-                                        highscores.remove(wordtoguess);
-                                        highscores.put(wordtoguess, best);
-                                    } else {
-                                        highscores.putIfAbsent(wordtoguess, best);
-                                    }
-                                    return;
-                                }
-                                case "Lost" -> {
-                                    out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
-                                    out.flush();
-                                    return;
-                                }
-                                default -> {
-                                    out.write(line + "\n");
-                                    out.write("\n");
-                                    out.flush();
-                                }
-                            }
+                            handleGuess(input, out, wordToGuess, username, attempts, hints, startTime);
                         } else {
                             out.write("Invalid command, type HELP to see all the game commands\n");
                             out.flush();
@@ -659,6 +621,47 @@ public class WordleServer {
                 }
             }
         }
+    }
+
+    private void handleGuess(String input, BufferedWriter out, String wordtoguess , String username, AtomicInteger attempts, 
+        AtomicInteger hints, long startTime) throws IOException { 
+           String guess = input.contains(" ") ? input.substring(input.indexOf(" ") + 1, input.length())
+                                    : null;
+                            if (guess == null || guess.length() != wordtoguess.length()) {
+                                out.write("Invalid guess: enter a word with exactly " + wordtoguess.length()
+                                        + " letters\n");
+                                out.flush();
+                                continue;
+                            }
+                            attempts.incrementAndGet();
+                            String line;
+                            switch (line = processGuessedWord(guess, username)) {
+                                case "Won" -> {
+                                    int duration = (int) ((System.nanoTime() - startTime) / 1_000_000L); // in
+                                                                                                         // milliseconds
+                                    AtomicInteger score = new AtomicInteger(
+                                            calculateHighscore(attempts.get(), duration, hints.get()));
+                                    out.write("You've won, you're score is + " + score + "\n");
+                                    out.flush();
+                                    HighScore best = new HighScore(username, score.get());
+                                    if (highscores.containsKey(wordtoguess)
+                                            && highscores.get(wordtoguess).points() < score.get()) {
+                                        highscores.remove(wordtoguess);
+                                        highscores.put(wordtoguess, best);
+                                    } else {
+                                        highscores.putIfAbsent(wordtoguess, best);
+                                    }
+                                    return;
+                                }
+                                case "Lost" -> {
+                                    out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
+                                    out.flush();
+                                    return;
+                                }
+                                default -> {
+                                    out.write(line + "\n");
+                                    out.write("\n");
+                                   
     }
 
 }
