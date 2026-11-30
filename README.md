@@ -1,6 +1,6 @@
 # WordlTUI
 
-A Wordle alternative to play whenever you want
+Play Wordle in your terminle
 
 ```
 WELCOME [HELP FOR COMMANDS]
