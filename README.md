@@ -1,6 +1,8 @@
 # WordlTUI
 
-Play Wordle in your terminle
+### Play Wordle in your terminle.
+
+This project is built following the [The WordlTUI protocol](./PROTOCOL.md)
 
 ```
 WELCOME [HELP FOR COMMANDS]
@@ -28,13 +30,11 @@ Eliminated letters : [s, p]
 Contained in word, wrong position : [u]
 Attempts left : 5
 ```
-## Protocol
 
-You can find Wordl's protocol [here](./PROTOCOL.md)
 
 ## Build from source
 
-Build from the Maven Wrapper (JDK 25 required) : 
+Build from the Maven Wrapper : 
 ```
 ./mvnw clean package
 ```
@@ -78,9 +78,9 @@ java -jar target/WordlTUI-1.0-SNAPSHOT.jar client -h 192.168.1.10 -p 25000
 - Login to the docker registry : `echo "[pat_token]" | docker login ghcr.io -u [username] --password-stdin`
 - Push the image to the registry : `docker push ghcr.io/[username]/wordltui-java-jar:latest`
 
-## Run docker image
+## Run the application with docker
 
-#### Pull the latest image from ghcr
+#### Pull the latest image from the GitHub container registry
 ```
 docker pull ghcr.io/manuelcabras/wordltui-java-jar:latest
 ```
