@@ -15,7 +15,8 @@ public class WordleClient {
     /**
      * Constructs a client instance.
      */
-    public WordleClient() {}
+    public WordleClient() {
+    }
 
     public void openConnection(int num_port) throws IOException {
         try (Socket socket = new Socket("localhost", num_port);
@@ -76,10 +77,11 @@ public class WordleClient {
                         }
                     }
                 } catch (IOException e) {
-                    System.err.println("[Client] Connexion failed abruptly while reading server output: " + e.getMessage());
+                    System.err.println(
+                            "[Client] Connexion failed abruptly while reading server output: " + e.getMessage());
                 }
             }, "wordltui-server-output");
-            outputThread.setDaemon(true);           // from https://www.geeksforgeeks.org/java/daemon-thread-java/
+            outputThread.setDaemon(true); // from https://www.geeksforgeeks.org/java/daemon-thread-java/
             outputThread.start();
 
             String input;
@@ -101,12 +103,12 @@ public class WordleClient {
                 out.newLine();
                 out.flush();
             }
-            
+
             // Close connection without throwing IOException
             try {
-                outputThread.join();            //pauses main thread until the end of readLine()
+                outputThread.join(); // pauses main thread until the end of readLine()
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();    
+                Thread.currentThread().interrupt();
                 throw new IOException("[Client] Interrupted while waiting for the server to close the connection", e);
             }
         } catch (IOException e) {
