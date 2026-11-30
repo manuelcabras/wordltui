@@ -377,44 +377,10 @@ public class WordleServer {
                 }
                 switch (input) {
                     case "HELP" -> {
-                        out.write(
-                                """
-                                        ------------------------------------------- Game commands -------------------------------------------
-                                        GUESS <word>     : Guess a word
-                                        GIVEUP           : You give up and instantly loose the game, the correct word is revealed
-                                        HINT             : ask for a hint (you've the right to ask ONE hint per game, so make good use of it)
-                                           => VOWEL      : Gives you a vowel from the correct word (if it contains any)
-                                           => CONSONANT  : Gives you a consonant from the correct word (if it contains any)
-                                        """);
-                        out.flush();
+                        printHelp(out);
                     }
                     case "HINT" -> {
-                        if (hints.get() >= 1) {
-                            out.write("You've already wasted your only hint for this game\n");
-                        } else {
-                            out.write("Choose between a vowel and a consonant from the correct word\n");
-                            out.flush();
-                            sendInputPrompt(out);
-                            String hintType;
-                            if ((hintType = in.readLine()) == null) {
-                                return;
-                            }
-                            switch (hintType) {
-                                case "VOWEL", "CONSONANT" -> {
-                                    boolean consonant = hintType.equals("CONSONANT");
-                                    char hint = handleHint(consonant, username);
-                                    hints.incrementAndGet();
-                                    if (hint == ' ') {
-                                        out.write("There are no other " + (consonant ? "consonants" : "vowels")
-                                                + " in this word\n");
-                                    } else {
-                                        out.write("=> " + hint + "\n\n");
-                                    }
-                                }
-                                default -> out.write("Invalid hint type; choose VOWEL or CONSONANT\n");
-                            }
-                        }
-                        out.flush();
+                        manageHint(out, hints, username);
                     }
                     case "GIVEUP" -> {
                         out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
@@ -513,15 +479,7 @@ public class WordleServer {
                     switch (input) {
                         case "PLAY" -> playgame(in, out, username);
                         case "HELP" -> {
-                            out.write(
-                                    "----------------------------------- General commands -----------------------------------\n");
-                            out.write("HIGHSCORE        : Gives the best score over all games played\n");
-                            out.write(
-                                    "HIGHSCORE <word> : Gives the best score for a given word if it's ever been registered\n");
-                            out.write("PLAY             : Start a game of Wordle\n");
-                            out.write("QUIT             : Close the connection with the server\n");
-                            out.write("\n");
-                            out.flush();
+                            printHelp(out);
                         }
                         case "GUESS", "HINT", "GIVEUP" -> {
                             out.write("This command is only valid during a game, start one in order to use them\n");
@@ -638,6 +596,49 @@ public class WordleServer {
         bottomLine.append("╝\n");
 
         return topLine.append(letters.append(bottomLine)).toString();
+    }
+
+    private void printHelp(BufferedWriter out) throws IOException {
+        out.write(
+                """
+                        ------------------------------------------- Game commands -------------------------------------------
+                        GUESS <word>     : Guess a word
+                        GIVEUP           : You give up and instantly loose the game, the correct word is revealed
+                        HINT             : ask for a hint (you've the right to ask ONE hint per game, so make good use of it)
+                           => VOWEL      : Gives you a vowel from the correct word (if it contains any)
+                           => CONSONANT  : Gives you a consonant from the correct word (if it contains any)
+                        """);
+        out.flush();
+    }
+
+    private void manageHint(BufferedWriter out, AtomicInteger hints, String username) throws IOException {
+        if (hints.get() >= 1) {
+            out.write("You've already wasted your only hint for this game\n");
+        } else {
+            out.write("Choose between a vowel and a consonant from the correct word\n");
+            out.flush();
+            sendInputPrompt(out);
+            String hintType;
+            if ((hintType = in.readLine()) == null) {
+                return;
+            }
+            switch (hintType) {
+                case "VOWEL", "CONSONANT" -> {
+                    boolean consonant = hintType.equals("CONSONANT");
+                    char hint = handleHint(consonant, username);
+                    hints.incrementAndGet();
+                    if (hint == ' ') {
+                        out.write("There are no other " + (consonant ? "consonants" : "vowels")
+                                + " in this word\n");
+                    } else {
+                        out.write("=> " + hint + "\n\n");
+                    }
+                }
+                default -> out.write("Invalid hint type; choose VOWEL or CONSONANT\n");
+            }
+        }
+        out.flush();
+
     }
 
 }
