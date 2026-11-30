@@ -31,7 +31,17 @@ public class WordleServer {
      */
     private static final ArrayList<String> dictionary = new ArrayList<String>();
 
+    /**
+     * A collection of the usernames already being used by oher clients
+     */
     private static final CopyOnWriteArrayList<String> usernames = new CopyOnWriteArrayList<>();
+
+    /*
+     * An HashMap that associates every user to his own writer stream within the
+     * server, in order to "broadcast" messages
+     */
+
+    private final ConcurrentHashMap<String, BufferedWriter> clientOutputs = new ConcurrentHashMap<>();
 
     /**
      * The word to guess. Keyed by client.
@@ -112,7 +122,7 @@ public class WordleServer {
         this(DEFAULT_FILE, DEFAULT_WORD_LENGTH);
     }
 
-    private HighScore getHighScore() {
+    private static synchronized HighScore getHighScore() {
         HighScore max = null;
         for (HighScore var : highscores.values()) {
             if (max == null || max.points() < var.points()) {
@@ -120,6 +130,35 @@ public class WordleServer {
             }
         }
         return max;
+    }
+
+    private static synchronized boolean recordHighScore(String word, HighScore candidate) { // blocks method to be used
+                                                                                            // by only one thread at a
+                                                                                            // time, from
+                                                                                            // https://www.w3schools.com/java/ref_keyword_synchronized.asp
+        HighScore currentBest = getHighScore();
+        boolean isNewGlobalRecord = currentBest == null || candidate.points() > currentBest.points();
+        HighScore wordBest = highscores.get(word);
+        if (wordBest == null || candidate.points() > wordBest.points()) {
+            highscores.put(word, candidate);
+        }
+        return isNewGlobalRecord;
+    }
+
+    private void broadcast(String message) {
+        for (var entry : clientOutputs.entrySet()) { // entrySet() returns all entries of the HashMap, from
+                                                     // https://www.w3schools.com/java/ref_hashmap_entryset.asp
+            BufferedWriter clientOut = entry.getValue();
+            try {
+                synchronized (clientOut) {
+                    clientOut.write(message);
+                    clientOut.newLine();
+                    clientOut.flush();
+                }
+            } catch (IOException e) {
+                System.out.println("[Server] Could not broadcast to " + entry.getKey() + ": " + e.getMessage());
+            }
+        }
     }
 
     private HighScore getHighScore(String word) {
@@ -425,6 +464,7 @@ public class WordleServer {
                         out.write("Username cannot be empty. Choose a username\n");
                     } else if (usernames.addIfAbsent(username)) {
                         usernameReserved = true;
+                        clientOutputs.put(username, out);
                         out.write("Username accepted\n");
                         out.flush();
                         break;
@@ -441,6 +481,7 @@ public class WordleServer {
                 out.flush();
             } finally {
                 if (usernameReserved) {
+                    clientOutputs.remove(username, out);
                     usernames.remove(username);
                 }
             }
@@ -645,12 +686,9 @@ public class WordleServer {
                 out.write("You've won, you're score is + " + score + "\n");
                 out.flush();
                 HighScore best = new HighScore(username, score.get());
-                if (highscores.containsKey(wordToGuess)
-                        && highscores.get(wordToGuess).points() < score.get()) {
-                    highscores.remove(wordToGuess);
-                    highscores.put(wordToGuess, best);
-                } else {
-                    highscores.putIfAbsent(wordToGuess, best);
+                if (recordHighScore(wordToGuess, best)) {
+                    broadcast("\n<---------------------->\n" + username + " scored a new record high of "
+                            + score.get() + " points\n<---------------------->\n");
                 }
                 return true;
             }
