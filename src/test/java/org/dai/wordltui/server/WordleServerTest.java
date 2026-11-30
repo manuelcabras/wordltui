@@ -123,4 +123,7 @@ class WordleServerTest {
         }
         fail(word + " was never picked");
     }
+
 }
+
+    
