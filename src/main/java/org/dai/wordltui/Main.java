@@ -9,7 +9,7 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
-@Command(name = "wordlTUI", mixinStandardHelpOptions = true, version = "wordlTUI 1.0", description = "Play Wordle in you terminle", subcommands = {
+@Command(name = "wordlTUI", mixinStandardHelpOptions = true, version = "wordlTUI 1.0", description = "Play Wordle in your terminle", subcommands = {
         Main.Client.class, Main.Server.class })
 public class Main implements Runnable {
 

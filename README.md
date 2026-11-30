@@ -1,6 +1,6 @@
 # WordlTUI
 
-A Wordl alternative to play whenever you want
+A Wordle alternative to play whenever you want
 
 ## Build and publish
 
@@ -16,20 +16,52 @@ A Wordl alternative to play whenever you want
 - Login to the docker registry : `docker login ghcr.io -u [username] --password-stdin [pat_token]`
 - Push the image to the registry : `docker push ghcr.io/[username]/wordltui-java-jar:latest`
 
+## Run docker image
+
+#### Pull the latest image from ghcr
+```
+docker pull ghcr.io/manuelcabras/wordltui-java-jar:latest
+```
+#### Create a local network for client-server communication
+```
+docker network create wordltui
+```
+#### Run the server in detached mode
+```
+docker run -d --network wordltui --name server ghcr.io/manuelcabras/wordltui-java-jar:latest
+```
+#### Connect with a client
+```
+docker run -it --network wordltui ghcr.io/manuelcabras/wordltui-java-jar:latest client -h server
+```
 
 #### todo 
 ## Game display
 ```
-_____________________
-|   | S |   |   | E |
-=====================
-eliminated letters : ADFX
-guessed, wrong position : BCP
-remaining attempts : 3
+WELCOME [HELP FOR COMMANDS]
+Choose a username
+> Test-user
+Type HELP for commands or PLAY to begin a game of Wordle.
+> HELP
+------------------------------------------- Game commands -------------------------------------------
+GUESS <word>     : Guess a word
+GIVEUP           : You give up and instantly loose the game, the correct word is revealed
+HINT             : ask for a hint (you've the right to ask ONE hint per game, so make good use of it)
+   => VOWEL      : Gives you a vowel from the correct word (if it contains any)
+   => CONSONANT  : Gives you a consonant from the correct word (if it contains any)
+> PLAY
+Welcome to Wordle ! Guess a random 5 letter word as fast and in the least amount of tries as possible
 
-Answer with :
-GUESS [word]
-HINT [V/C]
+The game is on ! Good luck
+> GUESS super
+
+╔═╦═╦═╦═╦═╗
+║ ║ ║ ║e║r║
+╚═╩═╩═╩═╩═╝
+
+Eliminated letters : [s, p]
+Contained in word, wrong position : [u]
+Attempts left : 5
 ```
 
 ## Commands
