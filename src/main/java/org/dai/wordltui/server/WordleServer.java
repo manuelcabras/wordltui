@@ -445,7 +445,6 @@ public class WordleServer {
                 new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
                 BufferedWriter out = new BufferedWriter(
                         new OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8))) {
-            String input;
             out.write("WELCOME [HELP FOR COMMANDS]\n");
             out.write("Choose a username\n");
             out.flush();
@@ -470,10 +469,10 @@ public class WordleServer {
                     }
                     out.flush();
                 }
-                while (true) {
-                    if (!mainMenu(in, out, username))
-                        break;
-                }
+
+                // main menu loop
+                mainMenu(in, out, username);
+
                 out.write("Connection closed : BYE\n");
                 out.flush();
             } finally {
@@ -571,6 +570,19 @@ public class WordleServer {
         out.flush();
     }
 
+    private void printMenuHelp(BufferedWriter out) throws IOException {
+        out.write(
+                """
+                        ----------------------------------- General commands -----------------------------------
+                        HIGHSCORE        : Gives the best score over all games played
+                        HIGHSCORE <word> : Gives the best score for a given word if it's ever been registered
+                        PLAY             : Start a game of Wordle
+                        QUIT             : Close the connection with the server
+
+                        """);
+        out.flush();
+    }
+
     private void manageHint(BufferedReader in, BufferedWriter out, AtomicInteger hints, String username)
             throws IOException {
         if (hints.get() >= 1) {
@@ -602,50 +614,51 @@ public class WordleServer {
 
     }
 
-    private boolean mainMenu(BufferedReader in, BufferedWriter out, String username) throws IOException {
-        sendInputPrompt(out);
-        String input = in.readLine();
-        if (input == null || input.equals("QUIT")) {
-            return false;
-        }
-        switch (input) {
-            case "PLAY" -> playgame(in, out, username);
-            case "HELP" -> {
-                printHelp(out);
+    private void mainMenu(BufferedReader in, BufferedWriter out, String username) throws IOException {
+        while (true) {
+            sendInputPrompt(out);
+            String input = in.readLine();
+            if (input == null || input.equals("QUIT")) {
+                return;
             }
-            case "GUESS", "HINT", "GIVEUP" -> {
-                out.write("This command is only valid during a game, start one in order to use them\n");
-                out.flush();
-            }
-            case "HIGHSCORE" -> {
-                HighScore best = getHighScore();
-                if (best == null) {
-                    out.write("No player has won a game since the server started\n");
-                } else {
-                    out.write(
-                            "Best score so far: " + best.points() + " points by " + best.username() + "\n");
+            switch (input) {
+                case "PLAY" -> playgame(in, out, username);
+                case "HELP" -> {
+                    printMenuHelp(out);
                 }
-                out.flush();
-            }
-            default -> {
-                if (input.contains("HIGHSCORE")) {
-                    String word = input.substring(input.indexOf(" ") + 1, input.length());
-                    HighScore best = getHighScore(word);
+                case "GUESS", "HINT", "GIVEUP" -> {
+                    out.write("This command is only valid during a game, start one in order to use them\n");
+                    out.flush();
+                }
+                case "HIGHSCORE" -> {
+                    HighScore best = getHighScore();
                     if (best == null) {
-                        out.write("No one has guessed that word since the server started\n");
+                        out.write("No player has won a game since the server started\n");
                     } else {
-                        out.write("Best score for " + word + " so far: " + best.points() + " points by "
-                                + best.username() + "\n");
+                        out.write(
+                                "Best score so far: " + best.points() + " points by " + best.username() + "\n");
                     }
                     out.flush();
-                } else {
-                    out.write("Invalid command\n");
-                    out.write("\n");
-                    out.flush();
+                }
+                default -> {
+                    if (input.contains("HIGHSCORE")) {
+                        String word = input.substring(input.indexOf(" ") + 1, input.length());
+                        HighScore best = getHighScore(word);
+                        if (best == null) {
+                            out.write("No one has guessed that word since the server started\n");
+                        } else {
+                            out.write("Best score for " + word + " so far: " + best.points() + " points by "
+                                    + best.username() + "\n");
+                        }
+                        out.flush();
+                    } else {
+                        out.write("Invalid command\n");
+                        out.write("\n");
+                        out.flush();
+                    }
                 }
             }
         }
-        return true;
     }
 
 }
