@@ -26,7 +26,7 @@ A message from the client is always one line. It is a keyword, and some keywords
 
 The username is an exception: it does not have a keyword.
 
-An answer from the server is text for the player. It can have more than one line, and it can contain empty lines. The client shows the lines without changes.
+An answer from the server is text for the player. It can have more than one line, and it can contain empty lines. The client shows the lines without changes, except the errors.
 
 The end of an answer depends on the state of the client:
 
@@ -69,11 +69,12 @@ In the states `NEW`, `MENU` and `GAME`, an error does not change the state.
 The server sends an error as one line:
 
 ```text
-ERROR <code> <text>
+ERROR <code>
 ```
 
 - `code`: the number of the error. A code has the same meaning in all the protocol.
-- `text`: a description for the player. It is everything after the second space of the line.
+
+The client translates the code into a text for the player. If the client does not know the code, it shows the line without changes.
 
 In the states `MENU`, `GAME` and `HINT`, the prompt comes after the error. An empty line can come between the error and the prompt. The connection stays open after an error.
 
@@ -81,13 +82,14 @@ In the states `MENU`, `GAME` and `HINT`, the prompt comes after the error. An em
 | ---- | ------------------------------------------------------------------------------ |
 | `1`  | The message is unknown.                                                        |
 | `2`  | The message is known, but not permitted in the current state.                  |
-| `3`  | The username is empty, or the type of hint is not `VOWEL` or `CONSONANT`.      |
+| `3`  | The username is empty.                                                         |
 | `4`  | A different client uses this username.                                         |
 | `5`  | The guess is missing or does not have exactly 5 characters.                    |
 | `6`  | The guess is not in the dictionary.                                            |
 | `7`  | The player already used the hint of this game.                                 |
 | `8`  | The word has no more letters of this type for a hint.                          |
 | `9`  | There is no score.                                                             |
+| `10` | The type of hint is not `VOWEL` or `CONSONANT`.                                |
 
 The codes `1` and `2` apply only in the states `MENU` and `GAME`. An empty line is an unknown message. A keyword that has no parameter must be alone on the line, or the message is unknown. The commands of the states `MENU` and `GAME` are the known messages.
 
@@ -312,7 +314,7 @@ The client goes back to the state `GAME` after each of these answers.
 
   - `letter`: the first letter of this type in the secret word that is not in the list `misplaced`. The player can already know this letter. The server adds it to the list `misplaced`.
 
-- `ERROR 3`: the type is not `VOWEL` or `CONSONANT`. The hint is not used.
+- `ERROR 10`: the type is not `VOWEL` or `CONSONANT`. The hint is not used.
 - `ERROR 8`: the word has no more letters of this type. The hint is used.
 
 ### Stop a game
@@ -453,7 +455,7 @@ sequenceDiagram
     C2->>S: open connection
     S->>C2: WELCOME [HELP FOR COMMANDS]<br/>Choose a username
     C2->>S: alice
-    S-->>C2: ERROR 4 This username has already been picked, choose another one
+    S-->>C2: ERROR 4
     C2->>S: bob
     S-->>C2: Username accepted<br/>NUL
 ```
@@ -467,19 +469,19 @@ sequenceDiagram
     participant C as Client
     participant S as Server
     C->>S: GUESS cat
-    S-->>C: ERROR 5 Invalid guess: enter a word with exactly 5 letters<br/>NUL
+    S-->>C: ERROR 5<br/>NUL
     C->>S: GUESS aeiou
-    S-->>C: ERROR 6 This word is not included in the dictionnary. Try again<br/>NUL
+    S-->>C: ERROR 6<br/>NUL
     C->>S: HINT
     S-->>C: Choose between a vowel and a consonant from the correct word<br/>NUL
     C->>S: LETTER
-    S-->>C: ERROR 3 Invalid hint type, choose VOWEL or CONSONANT<br/>NUL
+    S-->>C: ERROR 10<br/>NUL
     C->>S: HINT
     S-->>C: Choose between a vowel and a consonant from the correct word<br/>NUL
     C->>S: CONSONANT
     S-->>C: => c<br/>NUL
     C->>S: HINT
-    S-->>C: ERROR 7 You've already wasted your only hint for this game<br/>NUL
+    S-->>C: ERROR 7<br/>NUL
 ```
 
 ### Unknown message and message in the incorrect state
@@ -491,11 +493,11 @@ sequenceDiagram
     participant C as Client
     participant S as Server
     C->>S: HELLO
-    S-->>C: ERROR 1 Invalid command<br/>NUL
+    S-->>C: ERROR 1<br/>NUL
     C->>S: GUESS crane
-    S-->>C: ERROR 2 This command is only valid during a game, start one in order to use them<br/>NUL
+    S-->>C: ERROR 2<br/>NUL
     C->>S: HIGHSCORE
-    S-->>C: ERROR 9 No player has won a game since the server started<br/>NUL
+    S-->>C: ERROR 9<br/>NUL
 ```
 
 ### Client that closes the connection without QUIT

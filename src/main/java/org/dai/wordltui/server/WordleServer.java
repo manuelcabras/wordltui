@@ -10,6 +10,8 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.Collections;
 
+import org.dai.wordltui.common.ErrorCode;
+
 public class WordleServer {
 
     private static final String INPUT_PROMPT = "\u0000";
@@ -188,9 +190,9 @@ public class WordleServer {
         }
 
         if (guess == null || guess.length() != targetWord.length()) {
-            return "Invalid guess: enter a word with exactly " + targetWord.length() + " letters";
+            return ErrorCode.INVALID_GUESS.toString();
         } else if (!dictionary.contains(guess)) {
-            return "This word is not included in the dictionnary. Try again";
+            return ErrorCode.NOT_IN_DICTIONARY.toString();
         }
 
         attempts.put(clientName, attempts.get(clientName) + 1);
@@ -382,6 +384,10 @@ public class WordleServer {
                     case "HINT" -> {
                         manageHint(in, out, hints, username);
                     }
+                    case "PLAY", "QUIT" -> {
+                        out.write(ErrorCode.WRONG_STATE + "\n");
+                        out.flush();
+                    }
                     case "GIVEUP" -> {
                         out.write("You've lost the game. The correct word was : " + wordToGuess + "\n");
                         out.flush();
@@ -393,7 +399,9 @@ public class WordleServer {
                                 return;
                             }
                         } else {
-                            out.write("Invalid command, type HELP to see all the game commands\n");
+                            ErrorCode error = input.contains("HIGHSCORE") ? ErrorCode.WRONG_STATE
+                                    : ErrorCode.UNKNOWN_COMMAND;
+                            out.write(error + "\n");
                             out.flush();
                         }
                     }
@@ -422,14 +430,14 @@ public class WordleServer {
                     }
                     username = username.trim();
                     if (username.isEmpty()) {
-                        out.write("Username cannot be empty. Choose a username\n");
+                        out.write(ErrorCode.EMPTY_USERNAME + "\n");
                     } else if (usernames.addIfAbsent(username)) {
                         usernameReserved = true;
                         out.write("Username accepted\n");
                         out.flush();
                         break;
                     } else {
-                        out.write("This username has already been picked, choose another one\n");
+                        out.write(ErrorCode.USERNAME_TAKEN + "\n");
                     }
                     out.flush();
                 }
@@ -550,7 +558,7 @@ public class WordleServer {
     private void manageHint(BufferedReader in, BufferedWriter out, AtomicInteger hints, String username)
             throws IOException {
         if (hints.get() >= 1) {
-            out.write("You've already wasted your only hint for this game\n");
+            out.write(ErrorCode.HINT_ALREADY_USED + "\n");
         } else {
             out.write("Choose between a vowel and a consonant from the correct word\n");
             out.flush();
@@ -565,13 +573,12 @@ public class WordleServer {
                     char hint = handleHint(consonant, username);
                     hints.incrementAndGet();
                     if (hint == ' ') {
-                        out.write("There are no other " + (consonant ? "consonants" : "vowels")
-                                + " in this word\n");
+                        out.write(ErrorCode.NO_LETTER_LEFT + "\n");
                     } else {
                         out.write("=> " + hint + "\n\n");
                     }
                 }
-                default -> out.write("Invalid hint type; choose VOWEL or CONSONANT\n");
+                default -> out.write(ErrorCode.INVALID_HINT_TYPE + "\n");
             }
         }
         out.flush();
@@ -591,13 +598,13 @@ public class WordleServer {
                     printMenuHelp(out);
                 }
                 case "GUESS", "HINT", "GIVEUP" -> {
-                    out.write("This command is only valid during a game, start one in order to use them\n");
+                    out.write(ErrorCode.WRONG_STATE + "\n");
                     out.flush();
                 }
                 case "HIGHSCORE" -> {
                     HighScore best = getHighScore();
                     if (best == null) {
-                        out.write("No player has won a game since the server started\n");
+                        out.write(ErrorCode.NO_SCORE + "\n");
                     } else {
                         out.write(
                                 "Best score so far: " + best.points() + " points by " + best.username() + "\n");
@@ -609,15 +616,16 @@ public class WordleServer {
                         String word = input.substring(input.indexOf(" ") + 1, input.length());
                         HighScore best = getHighScore(word);
                         if (best == null) {
-                            out.write("No one has guessed that word since the server started\n");
+                            out.write(ErrorCode.NO_SCORE + "\n");
                         } else {
                             out.write("Best score for " + word + " so far: " + best.points() + " points by "
                                     + best.username() + "\n");
                         }
                         out.flush();
                     } else {
-                        out.write("Invalid command\n");
-                        out.write("\n");
+                        ErrorCode error = input.contains("GUESS") ? ErrorCode.WRONG_STATE
+                                : ErrorCode.UNKNOWN_COMMAND;
+                        out.write(error + "\n");
                         out.flush();
                     }
                 }
@@ -630,8 +638,7 @@ public class WordleServer {
         String guess = input.contains(" ") ? input.substring(input.indexOf(" ") + 1, input.length())
                 : null;
         if (guess == null || guess.length() != wordToGuess.length()) {
-            out.write("Invalid guess: enter a word with exactly " + wordToGuess.length()
-                    + " letters\n");
+            out.write(ErrorCode.INVALID_GUESS + "\n");
             out.flush();
             return false;
         }
