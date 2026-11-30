@@ -286,7 +286,7 @@ public class WordleServer {
     private void addToContained(char c, String clientName, String guess) {
         String target = wordToGuess.get(clientName);
 
-        int inTarget = 0; // occurences of c in wordtoguess.
+        int inTarget = 0; // occurences of c in wordToGuess.
         int greens = 0; // occurences of c in correctChars
         int misplaced = 0; // occurences of misplaced c in guess.
 
@@ -625,12 +625,12 @@ public class WordleServer {
         }
     }
 
-    private boolean handleGuess(String input, BufferedWriter out, String wordtoguess, String username,
+    private boolean handleGuess(String input, BufferedWriter out, String wordToGuess, String username,
             AtomicInteger attempts, AtomicInteger hints, long startTime) throws IOException {
         String guess = input.contains(" ") ? input.substring(input.indexOf(" ") + 1, input.length())
                 : null;
-        if (guess == null || guess.length() != wordtoguess.length()) {
-            out.write("Invalid guess: enter a word with exactly " + wordtoguess.length()
+        if (guess == null || guess.length() != wordToGuess.length()) {
+            out.write("Invalid guess: enter a word with exactly " + wordToGuess.length()
                     + " letters\n");
             out.flush();
             return false;
@@ -645,17 +645,17 @@ public class WordleServer {
                 out.write("You've won, you're score is + " + score + "\n");
                 out.flush();
                 HighScore best = new HighScore(username, score.get());
-                if (highscores.containsKey(wordtoguess)
-                        && highscores.get(wordtoguess).points() < score.get()) {
-                    highscores.remove(wordtoguess);
-                    highscores.put(wordtoguess, best);
+                if (highscores.containsKey(wordToGuess)
+                        && highscores.get(wordToGuess).points() < score.get()) {
+                    highscores.remove(wordToGuess);
+                    highscores.put(wordToGuess, best);
                 } else {
-                    highscores.putIfAbsent(wordtoguess, best);
+                    highscores.putIfAbsent(wordToGuess, best);
                 }
                 return true;
             }
             case "Lost" -> {
-                out.write("You've lost the game. The correct word was : " + wordtoguess + "\n");
+                out.write("You've lost the game. The correct word was : " + wordToGuess + "\n");
                 out.flush();
                 return true;
             }
