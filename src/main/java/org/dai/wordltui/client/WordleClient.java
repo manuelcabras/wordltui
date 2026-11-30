@@ -18,8 +18,8 @@ public class WordleClient {
     public WordleClient() {
     }
 
-    public void openConnection(int num_port) throws IOException {
-        try (Socket socket = new Socket("localhost", num_port);
+    public void openConnection(String host, int num_port) throws IOException {
+        try (Socket socket = new Socket(host, num_port);
                 BufferedReader in = new BufferedReader(
                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 BufferedWriter out = new BufferedWriter(
