@@ -72,6 +72,17 @@ class WordleServerTest {
         }
     }
 
+    @Test
+    void tooLongGuessIsRejected() {
+        WordleServer server = new WordleServer();
+        server.startGame("alice");
+        String guess = "     ";
+        for (int length = guess.length(); length < 10; length++) {
+            assertEquals("Invalid guess: enter a word with exactly 5 letters", server.handleGuess(guess, "alice"));
+            guess += " ";
+        }
+    }
+
     private static void startGameWithWord(WordleServer server, String clientName, String word) {
         for (int i = 0; i < 1000000; i++) {
             if (server.startGame(clientName).equals(word)) {
