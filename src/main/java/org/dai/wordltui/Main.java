@@ -16,7 +16,7 @@ public class Main implements Runnable {
     /**
      * The default port for the application.
      */
-    private final static int DEFAULT_PORT = 42069;
+    private final static int DEFAULT_PORT = 24069;
 
     @Override
     public void run() {
