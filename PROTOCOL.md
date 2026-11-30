@@ -8,7 +8,7 @@ The server selects a secret word of 5 letters, and the player has 6 attempts to 
 
 The WordlTUI protocol connects the clients to the server. A client uses it to start a game, send guesses, ask for a hint and read the best scores. 
 
-The server supports multi-client connections. Each client plays its own game, with its own secret word. All clients share the best scores.
+The server supports multi-client connections. Each client plays its own game, with its own secret word. All clients share the best scores. When a player makes a new record, the server tells all the players.
 
 The server keeps the secret word and applies the rules of the game. The client reads the commands of the player and shows the answers.
 
@@ -33,6 +33,8 @@ The end of an answer depends on the state of the client:
 - Before the server accepts the username, each answer is one line.
 - After the server accepts the username, each answer ends with the prompt. The prompt is a line that contains only the character `U+0000` (NUL). It tells the client that the server waits for a message. The client does not show this character, and shows `> ` to the player.
 - After `QUIT`, the answer is one line without a prompt. The server then closes the connection.
+
+The server can also send announcements via broadcast. Only one announcement exists at the moment: the new record (see [Announce a new record](#announce-a-new-record)).
 
 ### Connection
 
@@ -235,6 +237,8 @@ In the state `GAME`, the server reads each line that contains `GUESS` as a guess
 
   - `score`: the score of the game, an integer.
 
+  If the score is a new record, the announcement of the record comes after this line and before the prompt.
+
 - The word is not correct, and it was the last of the 6 attempts. The client goes to the state `MENU`.
 
   ```text
@@ -264,7 +268,7 @@ The server calculates the score as follows. All divisions are integer divisions.
 3. `score` is `1000000 / total`.
 4. If the player used the hint, the server subtracts `score / 4`.
 
-The server keeps the best score of each word, with the username.
+The server keeps the best score of each word, with the username. If two players win at the same time, the server processes one score after the other.
 
 ### Ask for a hint
 
@@ -375,6 +379,29 @@ In the state `MENU`, the server reads each line that contains `HIGHSCORE` as a r
 
 If two scores are equal for one word, the first one stays. If two words have equal scores, the server can give one or the other.
 
+### Announce a new record
+
+The server sends this message when a player wins with a new record. A score is a new record if it is higher than the best score of all words, or if it is the first score since the server started. An equal score is not a new record.
+
+The server sends it to all the clients that have a username, in the states `MENU`, `GAME` and `HINT`. The client of the winner also receives it.
+
+#### Request
+
+An empty line comes before and after this text.
+
+```text
+<---------------------->
+<username> scored a new record high of <score> points
+<---------------------->
+```
+
+- `username`: the player that made the record.
+- `score`: the new record, an integer.
+
+#### Response
+
+None. The client shows the lines. The announcement does not change the state of the client, and it does not add a prompt: a client that waited for its player continues to wait.
+
 ### Leave the server
 
 The client leaves the server. This message is permitted only in the state `MENU`.
@@ -395,11 +422,11 @@ Connection closed : BYE
 
 ## Section 4 - Examples
 
-The secret word is `crane` in all the examples. `NUL` is the prompt. The diagrams do not show empty lines.
+The secret word is `crane` in all the examples. `NUL` is the prompt. The diagrams do not show empty lines, or the lines `<---------------------->` of an announcement.
 
 ### Functional example
 
-The player wins with three guesses and one hint, 40 seconds after `PLAY`. The total is `40000 * 3 / 1000 = 120`. The score is `1000000 / 120 = 8333`, less `8333 / 4 = 2083`, which is `6250`.
+The player wins with three guesses and one hint, 40 seconds after `PLAY`. The total is `40000 * 3 / 1000 = 120`. The score is `1000000 / 120 = 8333`, less `8333 / 4 = 2083`, which is `6250`. It is the first score since the server started, thus it is a new record.
 
 ```mermaid
 sequenceDiagram
@@ -420,12 +447,32 @@ sequenceDiagram
     C->>S: VOWEL
     S-->>C: => a<br/>NUL
     C->>S: GUESS crane
-    S-->>C: You've won, you're score is + 6250<br/>NUL
+    S-->>C: You've won, you're score is + 6250<br/>alice scored a new record high of 6250 points<br/>NUL
     C->>S: HIGHSCORE crane
     S-->>C: Best score for crane so far: 6250 points by alice<br/>NUL
     C->>S: QUIT
     S-->>C: Connection closed : BYE
     S->>C: close connection
+```
+
+### New record
+
+Two players have a username. Client 1 is in the state `GAME`, and client 2 is in the state `MENU`. The best score of all words is `5000`.
+
+```mermaid
+sequenceDiagram
+    participant C1 as Client 1 (alice)
+    participant S as Server
+    participant C2 as Client 2 (bob)
+    C1->>S: GUESS crane
+    S-->>C1: You've won, you're score is + 6250
+    par announcement
+        S->>C1: alice scored a new record high of 6250 points
+    and
+        S->>C2: alice scored a new record high of 6250 points
+    end
+    S-->>C1: NUL
+    Note over S,C2: Client 2 gets no prompt and stays in the state MENU
 ```
 
 ### Lost game
