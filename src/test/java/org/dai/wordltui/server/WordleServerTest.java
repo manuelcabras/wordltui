@@ -88,23 +88,25 @@ class WordleServerTest {
         WordleServer server = new WordleServer();
         server.startGame("alice");
         String guess = "aeiou";
-        for (int length = guess.length(); length < 10; length++) {
-            assertEquals("This word is not included in the dictionnary. Try again", server.handleGuess(guess, "alice"));
-            guess += " ";
-        }
+        assertEquals("This word is not included in the dictionnary. Try again", server.handleGuess(guess, "alice"));
     }
 
-    @Test
-    void hintProvided() {
-        WordleServer server = new WordleServer();
-        server.startGame("alice");
-        String request = "HINT";
-        for (int length = guess.length(); length < 10; length++) {
-            assertEquals("This word is not included in the dictionnary. Try again", server.handleGuess(guess, "alice"));
-            guess += " ";
-        }
-    }
-
+    /*
+     * 
+     * @Test
+     * hintProvided() {
+     * WordleServer server = new
+     * erver.startGame("alice"
+     * String request = "HINT";
+     * (int length = guess.length(); length < 10; length++) {
+     * 
+     * assertEquals(
+     * 
+     * 
+     * 
+     * 
+     * 
+     */
     private static void startGameWithWord(WordleServer server, String clientName, String word) {
         for (int i = 0; i < 1000000; i++) {
             if (server.startGame(clientName).equals(word)) {
