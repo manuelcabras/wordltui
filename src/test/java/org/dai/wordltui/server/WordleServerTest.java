@@ -94,22 +94,27 @@ class WordleServerTest {
                 server.processGuessedWord(guess, "alice"));
     }
 
-    /*
-     * 
-     * @Test
-     * hintProvided() {
-     * WordleServer server = new
-     * erver.startGame("alice"
-     * String request = "HINT";
-     * (int length = guess.length(); length < 10; length++) {
-     * 
-     * assertEquals(
-     * 
-     * 
-     * 
-     * 
-     * 
-     */
+    @Test
+    void vowelHints() {
+        WordleServer server = new WordleServer();
+        startGameWithWord(server, "alice", "crane");
+        assertEquals('a', server.handleHint(false, "alice"));
+        assertEquals('e', server.handleHint(false, "alice"));
+        assertEquals(' ', server.handleHint(false, "alice"));
+    }
+
+    @Test
+    void scoreWithoutHint() {
+        WordleServer server = new WordleServer();
+        assertEquals(500000, server.calculateHighscore(1, 2000, 0));
+    }
+
+    @Test
+    void hintLowersScoreByAQuarter() {
+        WordleServer server = new WordleServer();
+        assertEquals(375000, server.calculateHighscore(1, 2000, 1));
+    }
+
     private static void startGameWithWord(WordleServer server, String clientName, String word) {
         for (int i = 0; i < 1000000; i++) {
             if (server.startGame(clientName).equals(word)) {
