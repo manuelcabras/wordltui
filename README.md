@@ -19,13 +19,21 @@ A Wordle alternative to play whenever you want
 ## Run docker image
 
 #### Pull the latest image from ghcr
-```docker pull ghcr.io/manuelcabras/wordltui-java-jar:latest```
+```
+docker pull ghcr.io/manuelcabras/wordltui-java-jar:latest
+```
 #### Create a local network for client-server communication
-```docker network create wordltui```
+```
+docker network create wordltui
+```
 #### Run the server in detached mode
-```docker run -d --network wordltui --name server ghcr.io/manuelcabras/wordltui-java-jar:latest```
+```
+docker run -d --network wordltui --name server ghcr.io/manuelcabras/wordltui-java-jar:latest
+```
 #### Connect with a client
-```docker run -it --network wordltui ghcr.io/manuelcabras/wordltui-java-jar:latest client -h server```
+```
+docker run -it --network wordltui ghcr.io/manuelcabras/wordltui-java-jar:latest client -h server
+```
 
 #### todo 
 ## Game display
