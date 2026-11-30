@@ -471,48 +471,8 @@ public class WordleServer {
                     out.flush();
                 }
                 while (true) {
-                    sendInputPrompt(out);
-                    input = in.readLine();
-                    if (input == null || input.equals("QUIT")) {
+                    if (!mainMenu(in, out, username))
                         break;
-                    }
-                    switch (input) {
-                        case "PLAY" -> playgame(in, out, username);
-                        case "HELP" -> {
-                            printHelp(out);
-                        }
-                        case "GUESS", "HINT", "GIVEUP" -> {
-                            out.write("This command is only valid during a game, start one in order to use them\n");
-                            out.flush();
-                        }
-                        case "HIGHSCORE" -> {
-                            HighScore best = getHighScore();
-                            if (best == null) {
-                                out.write("No player has won a game since the server started\n");
-                            } else {
-                                out.write(
-                                        "Best score so far: " + best.points() + " points by " + best.username() + "\n");
-                            }
-                            out.flush();
-                        }
-                        default -> {
-                            if (input.contains("HIGHSCORE")) {
-                                String word = input.substring(input.indexOf(" ") + 1, input.length());
-                                HighScore best = getHighScore(word);
-                                if (best == null) {
-                                    out.write("No one has guessed that word since the server started\n");
-                                } else {
-                                    out.write("Best score for " + word + " so far: " + best.points() + " points by "
-                                            + best.username() + "\n");
-                                }
-                                out.flush();
-                            } else {
-                                out.write("Invalid command\n");
-                                out.write("\n");
-                                out.flush();
-                            }
-                        }
-                    }
                 }
                 out.write("Connection closed : BYE\n");
                 out.flush();
@@ -640,6 +600,52 @@ public class WordleServer {
         }
         out.flush();
 
+    }
+
+    private boolean mainMenu(BufferedReader in, BufferedWriter out, String username) throws IOException {
+        sendInputPrompt(out);
+        String input = in.readLine();
+        if (input == null || input.equals("QUIT")) {
+            return false;
+        }
+        switch (input) {
+            case "PLAY" -> playgame(in, out, username);
+            case "HELP" -> {
+                printHelp(out);
+            }
+            case "GUESS", "HINT", "GIVEUP" -> {
+                out.write("This command is only valid during a game, start one in order to use them\n");
+                out.flush();
+            }
+            case "HIGHSCORE" -> {
+                HighScore best = getHighScore();
+                if (best == null) {
+                    out.write("No player has won a game since the server started\n");
+                } else {
+                    out.write(
+                            "Best score so far: " + best.points() + " points by " + best.username() + "\n");
+                }
+                out.flush();
+            }
+            default -> {
+                if (input.contains("HIGHSCORE")) {
+                    String word = input.substring(input.indexOf(" ") + 1, input.length());
+                    HighScore best = getHighScore(word);
+                    if (best == null) {
+                        out.write("No one has guessed that word since the server started\n");
+                    } else {
+                        out.write("Best score for " + word + " so far: " + best.points() + " points by "
+                                + best.username() + "\n");
+                    }
+                    out.flush();
+                } else {
+                    out.write("Invalid command\n");
+                    out.write("\n");
+                    out.flush();
+                }
+            }
+        }
+        return true;
     }
 
 }
