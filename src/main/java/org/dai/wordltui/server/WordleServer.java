@@ -652,13 +652,8 @@ public class WordleServer {
                 out.write("You've won, you're score is + " + score + "\n");
                 out.flush();
                 HighScore best = new HighScore(username, score.get());
-                if (highscores.containsKey(wordToGuess)
-                        && highscores.get(wordToGuess).points() < score.get()) {
-                    highscores.remove(wordToGuess);
-                    highscores.put(wordToGuess, best);
-                } else {
-                    highscores.putIfAbsent(wordToGuess, best);
-                }
+                highscores.merge(wordToGuess, best,
+                        (current, newScore) -> newScore.points() > current.points() ? newScore : current);
                 return true;
             }
             case "Lost" -> {
