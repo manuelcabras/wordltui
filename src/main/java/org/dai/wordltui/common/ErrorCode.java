@@ -30,7 +30,7 @@ public enum ErrorCode {
     public static String translate(String line) {
         for (ErrorCode error : values()) {
             if (line.equals(error.toString())) {
-                return error.text;
+                return line + " : " + error.text;
             }
         }
         return line;
